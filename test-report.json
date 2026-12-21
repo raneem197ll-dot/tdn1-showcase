@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-21T02:15:53.017Z",
+  "date": "2026-12-21T02:41:57.048Z",
   "results": [
     {
       "name": "boot < 8s",
       "ok": true,
-      "detail": "522 ms"
+      "detail": "584 ms"
     },
     {
       "name": "chapter 1 loads (النشأة)",
@@ -99,12 +99,12 @@
     {
       "name": "high quality >= 30 fps on this machine",
       "ok": true,
-      "detail": "60.2 fps, worst frame 17 ms, JS heap 36 MB"
+      "detail": "60.1 fps, worst frame 17 ms, JS heap 25 MB"
     },
     {
       "name": "no external requests (offline-safe)",
       "ok": true,
-      "detail": "10 local requests, 0 external blocked"
+      "detail": "9 local requests, 0 external blocked"
     },
     {
       "name": "no console errors on desktop run",
@@ -145,9 +145,9 @@
   "notes": {
     "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
     "perfHigh1440x900": {
-      "fps": 60.224404628027436,
+      "fps": 60.123740145694015,
       "worst": 16.80000000000291,
-      "heap": 36
+      "heap": 25
     }
   },
   "summary": "28/28 passed"

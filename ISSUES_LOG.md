@@ -30,3 +30,7 @@
 - Bottom scrim and muted-text colour strengthened; chapter rail labels readable.
 - Silent 404s removed: inline favicon; custom model now loads only with `?model`.
 - Re-run: 28/28 automated checks.
+
+## Pass 3 — black screen on double-click
+- Opening `dist/index.html` from disk showed a black page with an unstyled "TDN-1": browsers block `type="module"` scripts and `crossorigin` CSS on `file://`.
+- Fix: classic IIFE bundle (`vite.config.js`), verified by loading `file://…/dist/index.html`, entering the experience and rendering the scene with zero console errors. 28/28 checks re-run on the new build.

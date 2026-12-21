@@ -1,5 +1,10 @@
 # TDN-1 | Immersive Interactive Technology Showcase
 
+## أسرع طريقة للتشغيل
+- **بدون إنترنت:** افتح `dist/index.html` بنقرة مزدوجة (يعمل الآن من `file://`). للحصول على أفضل أداء استخدم `start.command` / `start.bat`.
+- يلزم متصفح حديث (Chrome / Edge / Safari 16+) مع تفعيل تسريع الرسوميات (WebGL2).
+
+
 تجربة تعريفية ثلاثية الأبعاد (عربي RTL / English) لمبادرة TDN-1، تعمل محليًا دون إنترنت.
 A local, offline 3D showcase. It introduces the initiative's vision. It does **not** display capabilities, test results or mechanisms.
 
