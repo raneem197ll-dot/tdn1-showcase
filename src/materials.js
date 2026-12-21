@@ -49,15 +49,21 @@ function stoneTexture(rep = 1) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+/** Shared, late-bound photographic detail (CC0 textures). Stays at 0 until the files have loaded, so offline/file:// still works. */
+export const PBR = { uPBR: { value: 0 }, uDiff: { value: null }, uRough: { value: null } };
+
 /** World-space architectural panelling for any wall: seams, per-panel tone, plinth strip, micro grain, roughness variation. */
 export function patchWall(mat) {
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uPBR = PBR.uPBR; sh.uniforms.uDiff = PBR.uDiff; sh.uniforms.uRough = PBR.uRough;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vWP;
       float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(wh(i), wh(i+vec2(1,0)), f.x), mix(wh(i+vec2(0,1)), wh(i+vec2(1,1)), f.x), f.y); }
-      float gTone, gSeam;`)
+      uniform float uPBR; uniform sampler2D uDiff, uRough;
+      float gTone, gSeam, gRough = 0.6;
+      vec3 tri(sampler2D t, vec3 p, vec3 w){ return texture2D(t, p.zy).rgb*w.x + texture2D(t, p.xz).rgb*w.y + texture2D(t, p.xy).rgb*w.z; }`)
     .replace('#include <map_fragment>', `#include <map_fragment>
       {
         vec3 fn = normalize(cross(dFdx(vWP), dFdy(vWP)));
@@ -69,11 +75,18 @@ export function patchWall(mat) {
         gTone = wh(vec2(cell, floor(y / 3.1))) * 0.34;
         float grain = wn(vec2(h, y) * 46.0) * 0.5 + wn(vec2(h, y) * 7.0) * 0.5;
         float strip = 1.0 - smoothstep(0.38, 0.44, y);
+        if (uPBR > 0.001) {
+          vec3 an = abs(fn); vec3 w = an / (an.x + an.y + an.z); vec3 tp = vWP / 3.4;
+          vec3 td = tri(uDiff, tp, w); float lum = dot(td, vec3(.333));
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.8 + lum * 2.4) * vec3(1.0, 1.0, 1.04), uPBR);
+          gRough = mix(0.6, tri(uRough, tp, w).r, uPBR);
+        }
         diffuseColor.rgb *= (0.8 + gTone + grain * 0.35) * (1.0 - gSeam * 0.65);
         diffuseColor.rgb += vec3(0.05, 0.045, 0.035) * strip + vec3(0.07, 0.06, 0.045) * smoothstep(0.012, 0.0, abs(y - 0.43)) ;
         float vg = smoothstep(0.0, 6.5, y); diffuseColor.rgb *= 1.0 - 0.35 * vg;
       }`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = mix(roughnessFactor, gRough * 0.85 + 0.1, uPBR * 0.7);
       roughnessFactor = clamp(roughnessFactor - 0.26 * gTone * 2.0 + 0.1 * gSeam - 0.12 * (1.0 - smoothstep(0.38, 0.44, vWP.y)), 0.18, 1.0);`);
   };
   mat.customProgramCacheKey = () => 'tdn-wall';

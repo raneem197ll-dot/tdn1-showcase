@@ -1,0 +1,6 @@
+CC0 1.0 (public domain) assets from Poly Haven (polyhaven.com), 1k versions:
+ - Texture: concrete_slab_wall   (wall_*.jpg)
+ - Texture: concrete_floor_02    (floor_*.jpg)
+ - Texture: metal_plate          (metal_*.jpg)
+ - HDRI:    brown_photostudio_02 (studio_1k.hdr)
+No attribution required; credited here as a courtesy. Downloaded 2026-12-21 with the project owner's approval.

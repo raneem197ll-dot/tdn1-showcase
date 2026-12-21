@@ -42,3 +42,8 @@
 - Word-masked kinetic chapter titles; chrome recedes after 5 s idle; slow idle drift on the intro.
 - 28/28 automated checks re-run; walk test in `tools/walk-test.mjs` (moved 59→41 m, stayed inside, 0 errors).
 - Honest gap: environment is still procedural; see JURY_REVIEW.md.
+
+## Pass 5 — real photographic materials (CC0, Poly Haven, approved by the owner)
+- Added `public/assets/pbr/` (concrete_slab_wall, concrete_floor_02, metal_plate, brown_photostudio_02 HDRI, 1k, ~8 MB, see LICENSE.txt). Wall detail is sampled triplanar in the wall shader; floor gets diffuse + normal + roughness; studio HDRI becomes the image-based light.
+- Loads progressively over http(s). From `file://` browsers refuse local images in WebGL, so the procedural materials stay (nothing breaks). Verified: 28/28 checks, walk test, 0 console errors over http.
+- `metal_plate` is downloaded but not yet used.

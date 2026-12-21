@@ -7,6 +7,7 @@ import { buildFlight } from './flight.js';
 import { createPost } from './post.js';
 import { Sound } from './audio.js';
 import { createUI } from './ui.js';
+import { loadPBR } from './pbr.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.has('debug');
@@ -73,6 +74,7 @@ async function boot() {
   if (new URLSearchParams(location.search).has('model')) world.showcase.tryLoadModel(`${import.meta.env.BASE_URL}assets/models/tdn1.glb`).then((ok) => { if (ok) { state.customModel = true; ui.toast(state.lang === 'ar' ? 'تم تحميل النموذج المعتمد المحلي' : 'Loaded local approved model'); } });
   hotspotSetup();
   placeStart();
+  loadPBR({ renderer, scene, M: world.M, quality: effQ }).then((ok) => { state.pbr = ok; });
   world.update(0, 0.016, ptr); post.render(0, 0.016); renderer.compile(scene, camera);
   $('loadFill').style.width = '100%'; state.ready = true; ui.applyLang(); $('enterBtn').disabled = false;
   if (DEBUG) console.info('boot ms', Math.round(performance.now() - t0));

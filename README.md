@@ -54,3 +54,6 @@ A local, offline 3D showcase. It introduces the initiative's vision. It does **n
 
 ## ما لم يُنفَّذ / القيود — اقرأه
 انظر `TEST_REPORT.md` (قسم «غير منفّذ أو محدود») و`ISSUES_LOG.md`.
+
+## الخامات الواقعية
+الخامات (خرسانة وأرضية) وإضاءة HDRI بترخيص CC0 من Poly Haven موجودة في `public/assets/pbr/`. تُحمَّل عبر http/https (الرابط المباشر أو `start.command`). عند الفتح من `file://` يمنع المتصفح تحميلها فتبقى الخامات الإجرائية دون أي عطل.
