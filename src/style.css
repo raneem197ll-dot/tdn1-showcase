@@ -204,4 +204,17 @@ html[dir=rtl] .subs,html[dir=ltr] .subs{background:none}
 .rail button span{opacity:.85;color:var(--ink)}
 .rail button:not([aria-current=true]) span{color:#c9ccd0}
 .subs{position:absolute;isolation:isolate}
-.subs::before{content:"";position:absolute;inset:-34px -60px -26px -60px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(6,7,8,.72) 0%,rgba(6,7,8,.5) 45%,transparent 75%)}
+.subs::before{content:"";position:absolute;inset:-34px -60px -26px -60px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(6,7,8,.4) 0%,rgba(6,7,8,.22) 45%,transparent 72%)}
+
+/* ---- invisible interface: chrome recedes when the visitor is only watching */
+.rail,.bar,.brand,.keys{transition:opacity 1.2s var(--ease)}
+body.ui-idle .rail,body.ui-idle .bar,body.ui-idle .keys{opacity:.0}
+body.ui-idle .brand{opacity:.5}
+body.ui-idle{cursor:none}
+/* ---- kinetic title: word by word, masked, never letter by letter (Arabic keeps its joins) */
+.ch-title h2 .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.12em}
+.ch-title h2 .w>span{display:inline-block;transform:translateY(110%);transition:transform 1.1s var(--ease);transition-delay:calc(var(--i)*.12s + .15s)}
+.ch-title.on h2 .w>span{transform:none}
+#bWalk[aria-pressed=true]{color:var(--gold)}
+
+.ch-title h2 .w{padding-bottom:.28em;margin-bottom:-.16em}

@@ -49,12 +49,43 @@ function stoneTexture(rep = 1) {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+/** World-space architectural panelling for any wall: seams, per-panel tone, plinth strip, micro grain, roughness variation. */
+export function patchWall(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWP;
+      float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(wh(i), wh(i+vec2(1,0)), f.x), mix(wh(i+vec2(0,1)), wh(i+vec2(1,1)), f.x), f.y); }
+      float gTone, gSeam;`)
+    .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec3 fn = normalize(cross(dFdx(vWP), dFdy(vWP)));
+        float h = abs(fn.x) > 0.5 ? vWP.z : vWP.x; float y = vWP.y;
+        float pu = h / 1.35; float cell = floor(pu); float d = min(fract(pu), 1.0 - fract(pu));
+        float seamV = 1.0 - smoothstep(0.0, 0.010, d);
+        float seamH = (1.0 - smoothstep(0.0, 0.016, abs(y - 3.1))) + (1.0 - smoothstep(0.0, 0.012, abs(y - 0.42)));
+        gSeam = clamp(seamV * step(0.42, y) + seamH, 0.0, 1.0);
+        gTone = wh(vec2(cell, floor(y / 3.1))) * 0.34;
+        float grain = wn(vec2(h, y) * 46.0) * 0.5 + wn(vec2(h, y) * 7.0) * 0.5;
+        float strip = 1.0 - smoothstep(0.38, 0.44, y);
+        diffuseColor.rgb *= (0.8 + gTone + grain * 0.35) * (1.0 - gSeam * 0.65);
+        diffuseColor.rgb += vec3(0.05, 0.045, 0.035) * strip + vec3(0.07, 0.06, 0.045) * smoothstep(0.012, 0.0, abs(y - 0.43)) ;
+        float vg = smoothstep(0.0, 6.5, y); diffuseColor.rgb *= 1.0 - 0.35 * vg;
+      }`)
+    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = clamp(roughnessFactor - 0.26 * gTone * 2.0 + 0.1 * gSeam - 0.12 * (1.0 - smoothstep(0.38, 0.44, vWP.y)), 0.18, 1.0);`);
+  };
+  mat.customProgramCacheKey = () => 'tdn-wall';
+  return mat;
+}
+
 export function makeMaterials() {
   const brushed = brushedTexture();
   const titanium = new THREE.MeshStandardMaterial({ color: 0x9a9da3, metalness: 1, roughness: 0.42, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.6, envMapIntensity: 1 });
   const titaniumDark = new THREE.MeshStandardMaterial({ color: 0x4b4e54, metalness: 1, roughness: 0.48, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.4, envMapIntensity: 0.9 });
   const graphite = new THREE.MeshStandardMaterial({ color: 0x17181c, metalness: 0.35, roughness: 0.62, map: stoneTexture(6), envMapIntensity: 0.5 });
-  const wall = new THREE.MeshStandardMaterial({ color: 0x0f1013, metalness: 0.2, roughness: 0.8, envMapIntensity: 0.3 });
+  const wall = patchWall(new THREE.MeshStandardMaterial({ color: 0x1b1c20, metalness: 0.35, roughness: 0.62, envMapIntensity: 0.55 }));
   const gold = new THREE.MeshStandardMaterial({ color: GOLD, metalness: 1, roughness: 0.26, envMapIntensity: 1.2 });
   const goldSoft = new THREE.MeshStandardMaterial({ color: 0x9d8651, metalness: 1, roughness: 0.4, envMapIntensity: 1 });
   const floorMap = rotundaFloorTexture();

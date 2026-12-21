@@ -57,6 +57,7 @@ const input = { x: 0, y: 0, kx: 0, ky: 0, dx: 0, dy: 0 };
 let camMode = 'rig';                                // 'rig' | 'orbit' | 'flight'
 let tl = null, demo = null, token = 0, pending = 0;
 const OBJ = new THREE.Vector3(0, OBJ_Y, 0);
+const keys = new Set();
 
 // ---------------------------------------------------------------- build
 const t0 = performance.now();
@@ -92,16 +93,82 @@ function resize() {
   post?.setSize(w, h, state.pr || 1);
 }
 addEventListener('resize', resize);
+let idleT = 0; const wake = () => { idleT = 0; document.body.classList.remove('ui-idle'); };
+['pointermove', 'pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, wake, { passive: true }));
+
+// ---------------------------------------------------------------- colour script (one grade per chapter, one identity)
+const SCRIPT = [
+  { tint: [0.93, 0.98, 1.05], sat: 0.82, exp: 0.88 },   // 0 genesis: cold graphite, waiting
+  { tint: [1.06, 1.0, 0.91], sat: 0.95, exp: 0.9 },     // 1 reveal: warm gold arrives
+  { tint: [1.0, 1.0, 1.0], sat: 1.0, exp: 0.92 },       // 2 explore: neutral, honest materials
+  { tint: [1.05, 1.0, 0.92], sat: 1.12, exp: 0.82 },    // 3 flight: daylight, the only warm exterior
+  { tint: [0.94, 0.99, 1.05], sat: 0.78, exp: 0.9 },    // 4 institution: steel, sober
+  { tint: [0.92, 1.02, 1.03], sat: 0.9, exp: 0.9 },     // 5 localisation: cool teal, industrial
+  { tint: [1.07, 1.0, 0.9], sat: 0.95, exp: 0.9 },      // 6 roadmap: dusk gold, horizon
+  { tint: [1.05, 1.0, 0.93], sat: 1.0, exp: 0.92 },     // 7 final
+];
+const TRANS = ['rise', 'iris', 'focus', 'flash', 'focus', 'iris', 'iris', 'flash'];   // a different way in for each chapter
+const blur = { k: 0 };
+function applyScript(i, d = 2.2) {
+  const s = SCRIPT[i], g = post.grade.uniforms;
+  gsap.to(g.uTint.value, { x: s.tint[0], y: s.tint[1], z: s.tint[2], duration: d, ease: 'sine.inOut' });
+  gsap.to(g.uSat, { value: s.sat, duration: d, ease: 'sine.inOut' });
+  if (i !== 3) gsap.to(renderer, { toneMappingExposure: s.exp, duration: d, ease: 'sine.inOut' });
+}
+function transOut(kind) {
+  const g = post.grade.uniforms, D = 0.55;
+  if (kind === 'flash') return gsap.to(g.uFlash, { value: 1, duration: D, ease: 'power3.in' });
+  if (kind === 'iris') return gsap.to(g.uIris, { value: 1, duration: D + 0.1, ease: 'power2.in' });
+  if (kind === 'focus') { gsap.to(g.uFade, { value: 0, duration: D, ease: 'power2.in' }); return gsap.to(blur, { k: 1, duration: D, ease: 'power2.in' }); }
+  return gsap.to(g.uFade, { value: 0, duration: D });
+}
+function transIn(kind, first) {
+  const g = post.grade.uniforms;
+  if (kind === 'flash') { g.uFade.value = 1; return gsap.to(g.uFlash, { value: 0, duration: 2.0, ease: 'power2.out' }); }
+  if (kind === 'iris') { g.uFade.value = 1; return gsap.to(g.uIris, { value: 0, duration: 1.6, ease: 'power2.out' }); }
+  if (kind === 'focus') { g.uFade.value = 1; blur.k = 1; gsap.fromTo(g.uFade, { value: 0.0 }, { value: 1, duration: 0.5 }); return gsap.to(blur, { k: 0, duration: 2.2, ease: 'power3.out' }); }
+  return gsap.to(g.uFade, { value: 1, duration: first ? 2.6 : 1.2, ease: 'power2.out' });
+}
+
+// ---------------------------------------------------------------- free roam (walk) — the world is the interface
+const walk = { on: false, yaw: 0, pitch: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3(), hinted: false };
+function enterWalk() {
+  if (walk.on || camMode !== 'rig' || state.mode === 'executive' || state.chapter < 0) return;
+  gsap.killTweensOf([rig, rig.pos, rig.look]);
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  walk.yaw = Math.atan2(-d.x, -d.z); walk.pitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)); walk.pos.copy(camera.position); walk.vel.set(0, 0, 0);
+  walk.on = true; state.walking = true; camMode = 'walk'; ui.toast(state.lang === 'ar' ? 'تجوّل حر · W A S D للحركة، اسحب للنظر، Esc للعودة' : 'Free roam · W A S D to move, drag to look, Esc to return', 4200); ui.buildBar();
+}
+function exitWalk() {
+  if (!walk.on) return; walk.on = false; state.walking = false; camMode = 'rig';
+  const d = camera.getWorldDirection(new THREE.Vector3()); rig.pos.copy(camera.position); rig.look.copy(camera.position).addScaledVector(d, 10); rig.yaw = rig.pitch = 0; ui.buildBar();
+}
+const toggleWalk = () => (walk.on ? exitWalk() : enterWalk());
+function stepWalk(dt) {
+  const f = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), r = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
+  const af = state.mode === 'presenter' ? 0 : (keys.has('arrowup') ? 1 : 0) - (keys.has('arrowdown') ? 1 : 0), ar = state.mode === 'presenter' ? 0 : (keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0);
+  const sp = keys.has('shift') ? 6.2 : 3.2, fw = THREE.MathUtils.clamp(f + af, -1, 1), rt = THREE.MathUtils.clamp(r + ar, -1, 1);
+  const want = new THREE.Vector3(-Math.sin(walk.yaw) * fw + Math.cos(walk.yaw) * rt, 0, -Math.cos(walk.yaw) * fw - Math.sin(walk.yaw) * rt);
+  if (want.lengthSq() > 1) want.normalize(); want.multiplyScalar(sp);
+  walk.vel.lerp(want, Math.min(1, dt * 7));
+  const tryMove = (dx, dz) => { const p = walk.pos.clone(); p.x += dx; p.z += dz; p.y = 1.7; if (world.inside(p, 0.45) && Math.hypot(p.x, p.z) > 2.9) { walk.pos.x = p.x; walk.pos.z = p.z; } };
+  tryMove(walk.vel.x * dt, 0); tryMove(0, walk.vel.z * dt);
+  walk.pos.y += (1.7 - walk.pos.y) * Math.min(1, dt * 4);
+  camera.position.copy(walk.pos).y += Math.sin(T * 7.5) * 0.012 * Math.min(1, walk.vel.length() / 3);
+  const yaw = walk.yaw - ptr.x * 0.02; camera.rotation.set(0, 0, 0); camera.rotateY(yaw); camera.rotateX(walk.pitch + ptr.y * 0.015);
+}
 
 // ---------------------------------------------------------------- helpers
+const effBokeh = () => effQ === 'high';
 const fade = (v, d = 0.6) => gsap.to(post.grade.uniforms.uFade, { value: v, duration: d, ease: 'power2.inOut', overwrite: true });
 const fogTo = (hex, dens, d = 0.01) => { gsap.to(scene.fog.color, { ...new THREE.Color(hex), duration: d }); gsap.to(scene.fog, { density: dens, duration: d }); };
+let flightEnv = false;
 function setEnv(kind) {
-  const f = kind === 'flight';
+  const f = kind === 'flight'; flightEnv = f;
   scene.fog.color.set(f ? 0xcfa874 : 0x0c0d0f); scene.fog.density = f ? 0.00052 : 0.0055; scene.background.set(f ? 0xcfa874 : 0x0a0b0c);
   camera.far = f ? 4600 : 400; camera.updateProjectionMatrix(); flight.setActive(f);
   world.lights.fillA.visible = world.lights.fillB.visible = true;
-  post.bokeh.enabled = !f && effQ === 'high'; renderer.toneMappingExposure = f ? 0.82 : 0.9;
+  renderer.toneMappingExposure = f ? 0.82 : renderer.toneMappingExposure;
 }
 function cam(tl_, at, d, pos, look, fov, ease = 'sine.inOut') {
   if (pos) tl_.to(rig.pos, { x: pos[0], y: pos[1], z: pos[2], duration: d, ease }, at);
@@ -202,17 +269,20 @@ function endCheck() {
 async function goChapter(i, opts = {}) {
   if (!state.ready || i < 0 || i >= CHAPTERS.length) return;
   const my = ++token; const first = state.chapter < 0;
-  fade(0, first ? 0.01 : 0.5);
-  if (!first) await new Promise((r) => setTimeout(r, 520)); if (my !== token) return;
+  const kind = TRANS[i]; if (!effBokeh() && kind === 'focus') { /* DoF off on lower tiers: plain fade-through-black is used */ }
+  if (first) post.grade.uniforms.uFade.value = 0; else transOut(kind);
+  if (!first) await new Promise((r) => setTimeout(r, 680)); if (my !== token) return;
+  exitWalk();
   clearChapter(); state.chapter = i; state.seen.add(i); ui.updateRail(); state.line = -1;
-  const ch = CHAPTERS[i], S = SETUP[i]; resetWorld(); setEnv(i === 3 ? 'flight' : 'hall'); sound.mood(i);
+  const ch = CHAPTERS[i], S = SETUP[i]; resetWorld(); setEnv(i === 3 ? 'flight' : 'hall'); sound.mood(i); applyScript(i, first ? 0.01 : 2.2);
   tl = S.build(ch); demo = S.demo?.(ch) ?? null; pending = demo ? 2 : 1;
   tl.add(runLines(ch, i, S.lineStart || 0), 0);   // narration lives inside the chapter timeline, so pause/play covers both
   tl.eventCallback('onComplete', endCheck); demo?.eventCallback('onComplete', endCheck);
   ui.titleIn(ch); gsap.delayedCall(S.titleHold ?? 5.5, () => my === token && ui.titleOut());
   applyPlaying(); sound.hit(0.12, 60);
-  fade(1, first ? 2.4 : 0.9);
+  transIn(kind, first);
   ui.buildBar();
+  if (!walk.hinted && state.mode === 'interactive' && i !== 2 && i !== 3) { walk.hinted = true; gsap.delayedCall(9, () => my === token && !walk.on && ui.toast(state.lang === 'ar' ? 'جرّب التجوّل الحر: اضغط W A S D' : 'Try free roam: press W A S D', 5000)); }
 }
 function applyPlaying() { tl?.paused(!state.playing); demo?.paused(!state.playing); ui.buildBar(); }
 
@@ -333,13 +403,13 @@ cv.addEventListener('pointermove', (e) => {
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   if (camMode === 'orbit') { orbit.thT -= dx * 0.006; orbit.phT = THREE.MathUtils.clamp(orbit.phT - dy * 0.005, 0.55, 2.0); orbit.idle = 0; }
   else if (camMode === 'flight') { input.dx = THREE.MathUtils.clamp((e.clientX - drag.sx) / 90, -1, 1); input.dy = THREE.MathUtils.clamp(-(e.clientY - drag.sy) / 90, -1, 1); const s = $('stick').firstElementChild; s.style.transform = `translate(${input.dx * 34}px,${-input.dy * 34}px)`; }
+  else if (camMode === 'walk') { walk.yaw -= dx * 0.0042; walk.pitch = THREE.MathUtils.clamp(walk.pitch - dy * 0.0036, -1.1, 1.1); }
   else { rig.yaw = THREE.MathUtils.clamp(rig.yaw - dx * 0.0032, -0.55, 0.55); rig.pitch = THREE.MathUtils.clamp(rig.pitch - dy * 0.0028, -0.3, 0.3); }
 });
 const up = (e) => { drag.pts.delete(e.pointerId); input.dx = input.dy = 0; const s = $('stick').firstElementChild; if (s) s.style.transform = ''; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', (e) => { e.preventDefault(); if (camMode === 'orbit') { takeover(); orbit.rT = THREE.MathUtils.clamp(orbit.rT * Math.exp(e.deltaY * 0.0012), 3.2, 10.5); } else if (camMode === 'flight') flight.setSpeed(flight.st.speed - e.deltaY * 0.001); }, { passive: false });
 
-const keys = new Set();
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' && e.key !== 'Escape') return;
   const k = e.key; keys.add(k.toLowerCase());
@@ -349,7 +419,8 @@ addEventListener('keydown', (e) => {
     else if (state.mode === 'presenter' && k === prevK || k === 'PageUp' || k.toLowerCase() === 'p') { e.preventDefault(); goChapter(state.chapter - 1); }
     else if (k === ' ') { e.preventDefault(); togglePlay(); }
     else if (k.toLowerCase() === 'r') replay(); else if (k.toLowerCase() === 'h') toggleHide(); else if (k.toLowerCase() === 'm') toggleSound();
-    else if (k.toLowerCase() === 'f') toggleFull(); else if (k === 'Escape') ui.hidePanel();
+    else if (k.toLowerCase() === 'f') toggleFull(); else if (k === 'Escape') { if (walk.on) exitWalk(); else ui.hidePanel(); } else if (k.toLowerCase() === 'g') toggleWalk();
+    else if (camMode === 'rig' && 'wasd'.includes(k.toLowerCase()) && k.length === 1) { enterWalk(); }
     else if (k.toLowerCase() === 'c' && camMode === 'flight') { const o = ['chase', 'orbit', 'fpv', 'top']; setCam(o[(o.indexOf(state.cam) + 1) % 4]); }
     else if (camMode === 'flight' && (k === '+' || k === '=')) flight.setSpeed(flight.st.speed + 0.15); else if (camMode === 'flight' && (k === '-' || k === '_')) flight.setSpeed(flight.st.speed - 0.15);
     else if (/^[1-8]$/.test(k)) goChapter(+k - 1);
@@ -366,7 +437,7 @@ function toggleHide() { state.uiHidden = !state.uiHidden; document.body.classLis
 function toggleSound() { state.sound = !state.sound; sound.setEnabled(state.sound); if (state.sound) sound.mood(Math.max(0, state.chapter)); ui.buildBar(); }
 function toggleFull() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
 $('bPlay').onclick = togglePlay; $('bReplay').onclick = replay; $('bNext').onclick = () => goChapter(state.chapter + 1); $('bPrev').onclick = () => goChapter(state.chapter - 1);
-$('bHide').onclick = toggleHide; $('bSound').onclick = toggleSound; $('bFull').onclick = toggleFull; $('panelX').onclick = () => ui.hidePanel();
+$('bHide').onclick = toggleHide; $('bWalk').onclick = toggleWalk; $('bSound').onclick = toggleSound; $('bFull').onclick = toggleFull; $('panelX').onclick = () => ui.hidePanel();
 $('bVol').oninput = (e) => sound.setVolume(+e.target.value);
 $('bVoice').onclick = () => { state.voice = !state.voice; sound.voiceOn = state.voice; if (state.voice && !state.sound) toggleSound(); if (state.voice) ui.toast(UI[state.lang].voiceNote, 5200); else sound.stopVoice(); ui.buildBar(); };
 $('bSubs').onclick = () => { state.subs = !state.subs; ui.el.subs.classList.toggle('off', !state.subs); ui.buildBar(); };
@@ -395,6 +466,8 @@ function frame(now) {
   // adaptive quality (auto only)
   acc += dt; frames++; if (acc > 3) { const ms = (acc / frames) * 1000; acc = 0; frames = 0; if (state.quality === 'auto' && ms > 34 && state.chapter >= 0) { slow++; if (slow >= 2 && effQ !== 'low') { applyQuality(effQ === 'high' ? 'medium' : 'low'); ui.toast(UI[state.lang].reduce); slow = 0; } } else slow = 0; }
 
+  idleT += dt; if (idleT > 5 && state.chapter >= 0 && !ui.panelOpen) document.body.classList.add('ui-idle');
+  if (state.chapter < 0 && rig) { rig.pos.z = 59.5 - (1 - Math.cos(Math.min(T, 40) * 0.12)) * 1.8; rig.pos.x = Math.sin(T * 0.1) * 0.5; }
   ptr.x += (ptr.tx - ptr.x) * Math.min(1, dt * 3); ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 3);
   // flight input
   const kx = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0), ky = (keys.has('arrowup') || keys.has('w') ? 1 : 0) - (keys.has('arrowdown') || keys.has('s') ? 1 : 0);
@@ -409,6 +482,8 @@ function frame(now) {
   if (camMode === 'flight') {
     flight.update(T, dt, state.mode === 'executive' ? { x: 0, y: 0 } : input, ptr.x);
     camera.position.copy(flight.st.camPos).add(new THREE.Vector3(0, 0, FZ)); tmpD.copy(flight.st.camLook).add(new THREE.Vector3(0, 0, FZ)); camera.lookAt(tmpD); fov = flight.st.fov;
+  } else if (camMode === 'walk') {
+    stepWalk(dt); fov = 62;
   } else if (camMode === 'orbit') {
     orbit.idle += dt; if (orbit.idle > 4 || demo) orbit.thT += dt * 0.07;
     const k = Math.min(1, dt * 5); orbit.th += (orbit.thT - orbit.th) * k; orbit.ph += (orbit.phT - orbit.ph) * k; orbit.r += (orbit.rT - orbit.r) * k;
@@ -423,10 +498,11 @@ function frame(now) {
   camera.updateMatrixWorld();
   if (DEBUG && camMode === 'rig' && !world.inside(camera.position, 0.1)) window.__oob = (window.__oob || 0) + 1;
 
-  post.focus(Math.max(1, camera.position.distanceTo(camMode === 'orbit' ? OBJ : rig.look)), camMode === 'orbit' ? 0.00016 : 0.0001);
+  post.focus(Math.max(1, camMode === 'walk' ? 9 : camera.position.distanceTo(camMode === 'orbit' ? OBJ : rig.look)), (camMode === 'orbit' ? 0.00016 : 0.0001) + blur.k * 0.0016);
+  post.bokeh.enabled = (!flightEnv && effQ === 'high') || (blur.k > 0.02 && effQ !== 'low');
   ui.updateHotspots(camera, innerWidth, innerHeight);
   const lf = world.lights; lf.wLight.intensity = 60; post.render(T, dt);
 }
 
-if (DEBUG) window.__tdn = { seek: (t) => { tl?.time(t, false); demo?.time(t, false); }, state, rig, orbit, goChapter, camera, get world() { return world; }, get flight() { return flight; }, setQuality: (q) => { state.quality = q; applyQuality(pick(q)); }, ui, togglePlay, scene };
+if (DEBUG) window.__tdn = { walk, enterWalk, exitWalk, seek: (t) => { tl?.time(t, false); demo?.time(t, false); }, state, rig, orbit, goChapter, camera, get world() { return world; }, get flight() { return flight; }, setQuality: (q) => { state.quality = q; applyQuality(pick(q)); }, ui, togglePlay, scene };
 boot().catch((e) => { console.error(e); fail(); });

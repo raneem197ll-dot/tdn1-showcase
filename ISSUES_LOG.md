@@ -34,3 +34,11 @@
 ## Pass 3 — black screen on double-click
 - Opening `dist/index.html` from disk showed a black page with an unstyled "TDN-1": browsers block `type="module"` scripts and `crossorigin` CSS on `file://`.
 - Fix: classic IIFE bundle (`vite.config.js`), verified by loading `file://…/dist/index.html`, entering the experience and rendering the scene with zero console errors. 28/28 checks re-run on the new build.
+
+## Pass 4 — cinematic upgrade
+- Free roam (W A S D + drag) with collision against the hall footprint and seamless hand-off to/from the scripted camera.
+- Per-chapter colour script and four different chapter entrances (rise / iris / rack-focus / flash).
+- World-space architectural panelling shader on all walls (seams, tone, plinth strip, grain, roughness variation).
+- Word-masked kinetic chapter titles; chrome recedes after 5 s idle; slow idle drift on the intro.
+- 28/28 automated checks re-run; walk test in `tools/walk-test.mjs` (moved 59→41 m, stayed inside, 0 errors).
+- Honest gap: environment is still procedural; see JURY_REVIEW.md.

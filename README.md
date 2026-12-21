@@ -1,5 +1,8 @@
 # TDN-1 | Immersive Interactive Technology Showcase
 
+## جديد: التجوّل الحر
+في وضع «تفاعلي» اضغط `W A S D` (أو زر «تجوّل حر») للمشي داخل القاعات، اسحب للنظر، `Shift` للإسراع، `Esc` للعودة إلى مسار الكاميرا السينمائي. انظر `ART_DIRECTION.md` و`JURY_REVIEW.md` (تقييم ذاتي صريح).
+
 ## أسرع طريقة للتشغيل
 - **بدون إنترنت:** افتح `dist/index.html` بنقرة مزدوجة (يعمل الآن من `file://`). للحصول على أفضل أداء استخدم `start.command` / `start.bat`.
 - يلزم متصفح حديث (Chrome / Edge / Safari 16+) مع تفعيل تسريع الرسوميات (WebGL2).

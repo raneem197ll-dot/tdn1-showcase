@@ -1,0 +1,16 @@
+import { chromium } from '/Users/raneem/.claude/web-kit/tools/node_modules/playwright/index.mjs';
+const b=await chromium.launch({args:['--use-angle=metal']});
+const p=await b.newPage({viewport:{width:1440,height:900}});
+const errs=[];p.on('console',m=>{if(['error','warning'].includes(m.type()))errs.push(m.text().slice(0,150))});p.on('pageerror',e=>errs.push('ERR '+e.message));
+await p.goto('http://127.0.0.1:4173/?debug&ch=0');await p.waitForTimeout(2500);
+await p.click('#enterBtn');await p.waitForTimeout(7000);
+await p.screenshot({path:'./w0.png'});
+await p.keyboard.down('w');await p.waitForTimeout(3500);await p.keyboard.up('w');
+await p.mouse.move(700,450);await p.mouse.down();await p.mouse.move(500,450,{steps:10});await p.mouse.up();
+await p.waitForTimeout(600);
+console.log(await p.evaluate(()=>JSON.stringify({on:__tdn.walk.on,pos:__tdn.camera.position.toArray().map(x=>+x.toFixed(1)),inside:__tdn.world.inside(__tdn.camera.position,0.1)})));
+await p.screenshot({path:'./w1.png'});
+await p.keyboard.press('Escape');await p.evaluate(()=>__tdn.goChapter(3));await p.waitForTimeout(450);
+await p.screenshot({path:'./w2.png'});
+await p.waitForTimeout(5000);await p.screenshot({path:'./w3.png'});
+console.log(errs.join('\n')||'no errors');await b.close();

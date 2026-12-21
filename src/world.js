@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeMaterials, makeShaftMaterial, makeDust, GOLD } from './materials.js';
+import { patchWall, makeMaterials, makeShaftMaterial, makeDust, GOLD } from './materials.js';
 import { buildShowcase } from './showcase.js';
 import { Screen, labelTexture } from './screens.js';
 
@@ -106,7 +106,7 @@ export function buildWorld({ quality = 'high', lang = 'ar' } = {}) {
   const rec = new THREE.Group(); group.add(rec);
   const rcz = (REC.z0 + REC.z1) / 2, rlen = REC.z1 - REC.z0;
   const rfloor = new THREE.Mesh(new THREE.PlaneGeometry(REC.hw * 2, rlen), M.floorHall); rfloor.rotation.x = -Math.PI / 2; rfloor.position.set(0, 0, rcz); rfloor.material.map.repeat.set(3, 5); rfloor.receiveShadow = true; rec.add(rfloor);
-  const wallMat = M.wall.clone(); wallMat.side = THREE.DoubleSide;
+  const wallMat = patchWall(M.wall.clone()); wallMat.side = THREE.DoubleSide;
   const mkWall = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat); m.position.set(x, y, z); m.rotation.y = ry; rec.add(m); return m; };
   mkWall(rlen, REC.h, -REC.hw, REC.h / 2, rcz, Math.PI / 2); mkWall(rlen, REC.h, REC.hw, REC.h / 2, rcz, -Math.PI / 2);
   mkWall(REC.hw * 2, REC.h, 0, REC.h / 2, REC.z1, Math.PI);

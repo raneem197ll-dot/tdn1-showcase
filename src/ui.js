@@ -63,7 +63,7 @@ export function createUI(state, cb) {
     $('bVoice').textContent = l.voice; $('bVoice').setAttribute('aria-pressed', String(state.voice)); $('bVoice').title = l.voiceNote;
     $('bSubs').textContent = l.subtitles; $('bSubs').setAttribute('aria-pressed', String(state.subs));
     $('bQual').textContent = l.qualities[state.quality]; $('bQual').title = l.quality;
-    $('bLang').textContent = l.lang; $('bMode').textContent = l.modes[state.mode]; $('bMode').title = l.mode;
+    $('bLang').textContent = l.lang; $('bWalk').textContent = state.lang === 'ar' ? 'تجوّل حر' : 'Free roam'; $('bWalk').setAttribute('aria-pressed', String(!!state.walking)); $('bWalk').style.display = state.mode === 'executive' ? 'none' : ''; $('bMode').textContent = l.modes[state.mode]; $('bMode').title = l.mode;
     $('modeNow').textContent = `${l.modeNow} · ${l.modes[state.mode]}`;
     // presenter controls vs executive
     const ex = state.mode === 'executive';
@@ -99,7 +99,8 @@ export function createUI(state, cb) {
   }
 
   function titleIn(ch) {
-    const c = ch[state.lang]; el.chN.textContent = c.n; el.chH.textContent = c.title; el.chS.textContent = c.sub;
+    const c = ch[state.lang]; el.chN.textContent = c.n; el.chS.textContent = c.sub;
+    el.chH.innerHTML = ''; c.title.split(' ').forEach((w, i) => { const o = document.createElement('span'); o.className = 'w'; const n = document.createElement('span'); n.textContent = w; n.style.setProperty('--i', i); o.appendChild(n); el.chH.appendChild(o); if (i < c.title.split(' ').length - 1) el.chH.appendChild(document.createTextNode(' ')); });
     el.chTitle.classList.remove('on'); void el.chTitle.offsetWidth; el.chTitle.classList.add('on');
   }
   const titleOut = () => el.chTitle.classList.remove('on');
