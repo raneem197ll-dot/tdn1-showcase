@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow">
+<title>TDN-1 — تجربة عرض تفاعلية</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0d0f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23c5a664' stroke-width='2'/%3E%3C/svg%3E">
+  <script type="module" crossorigin src="./assets/index-BVZo8Ykm.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-KqzIvsno.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<!-- Intro / mode select -->
+<section id="intro" aria-labelledby="introTitle">
+  <div class="intro-grid">
+    <p class="mono kicker" id="introKicker"></p>
+    <h1 id="introTitle" class="wordmark" dir="ltr">TDN-1</h1>
+    <p class="lead" id="introLead"></p>
+
+    <div class="intro-opts" role="group">
+      <div class="opt" id="optMode" role="radiogroup" aria-labelledby="lblMode">
+        <span class="mono lbl" id="lblMode"></span>
+        <div class="seg" id="modeSeg"></div>
+        <p class="hint" id="modeHint"></p>
+      </div>
+      <div class="opt" role="radiogroup" aria-labelledby="lblSound">
+        <span class="mono lbl" id="lblSound"></span>
+        <div class="seg" id="soundSeg"></div>
+      </div>
+      <div class="opt" role="radiogroup" aria-labelledby="lblQ">
+        <span class="mono lbl" id="lblQ"></span>
+        <div class="seg" id="qualSeg"></div>
+      </div>
+    </div>
+
+    <div class="intro-act">
+      <button id="enterBtn" class="primary" disabled><span id="enterLbl">…</span><i class="arr" aria-hidden="true"></i></button>
+      <button id="introLang" class="ghost mono" type="button"></button>
+    </div>
+    <div class="loadbar" aria-hidden="true"><i id="loadFill"></i></div>
+  </div>
+</section>
+
+<!-- Error panel -->
+<section id="fail" hidden role="alert">
+  <h2 id="failTitle"></h2><p id="failMsg"></p>
+</section>
+
+<!-- Scene HUD -->
+<div id="hud" hidden>
+  <header class="brand">
+    <span class="mark" dir="ltr">TDN-1</span>
+    <span class="mono dim" id="modeNow"></span>
+  </header>
+
+  <div id="chTitle" class="ch-title" aria-live="polite">
+    <span class="mono n" id="chN"></span>
+    <h2 id="chH"></h2>
+    <p id="chS"></p>
+  </div>
+
+  <div id="revealMark" class="reveal-mark" dir="ltr" aria-hidden="true"></div>
+
+  <div id="hotspots" class="hotspots"></div>
+
+  <aside id="panel" class="panel" hidden>
+    <button class="x" id="panelX" aria-label="close"></button>
+    <span class="mono tag" id="panelTag"></span>
+    <h3 id="panelT"></h3>
+    <p id="panelB"></p>
+  </aside>
+
+  <section id="riskBoard" class="risks" hidden>
+    <h3 class="mono lbl" id="riskH"></h3>
+    <ul id="riskList"></ul>
+    <p id="riskNote"></p>
+  </section>
+
+  <section id="flightHud" class="flight-hud" hidden>
+    <p class="mono" id="flightNote"></p>
+    <div class="seg small" id="camSeg"></div>
+    <p class="hint" id="flightKeys"></p>
+    <div id="stick" class="stick" aria-hidden="true"><i></i></div>
+  </section>
+
+  <div id="recap" class="recap" hidden><ul id="recapList"></ul></div>
+
+  <div id="subs" class="subs" aria-live="polite"><span class="mono tag" id="subTag"></span><p id="subText"></p></div>
+
+  <nav id="rail" class="rail" aria-label="Chapters"></nav>
+
+  <div class="bar" id="bar">
+    <button id="bPrev" class="ic" aria-label="prev"></button>
+    <button id="bPlay" class="ic" aria-label="play"></button>
+    <button id="bNext" class="ic" aria-label="next"></button>
+    <button id="bReplay" class="ic" aria-label="replay"></button>
+    <span class="sep"></span>
+    <button id="bSound" class="ic" aria-label="sound"></button>
+    <input id="bVol" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="volume">
+    <button id="bVoice" class="txt mono" aria-pressed="false"></button>
+    <button id="bSubs" class="txt mono" aria-pressed="true"></button>
+    <span class="sep"></span>
+    <button id="bQual" class="txt mono"></button>
+    <button id="bLang" class="txt mono"></button>
+    <button id="bMode" class="txt mono"></button>
+    <button id="bFull" class="ic" aria-label="fullscreen"></button>
+    <button id="bHide" class="ic" aria-label="hide"></button>
+  </div>
+
+  <p id="keysHint" class="keys mono" hidden></p>
+  <p id="toast" class="toast mono" hidden></p>
+</div>
+
+<div id="flash" aria-hidden="true"></div>
+</body>
+</html>

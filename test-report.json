@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-21T02:15:53.017Z",
+  "results": [
+    {
+      "name": "boot < 8s",
+      "ok": true,
+      "detail": "522 ms"
+    },
+    {
+      "name": "chapter 1 loads (النشأة)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chapter 2 loads (الكشف)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chapter 3 loads (الاستكشاف)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chapter 4 loads (التحليق الافتراضي)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chapter 5 loads (الرؤية المؤسسية)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chapter 6 loads (التوطين الصناعي)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chapter 7 loads (خارطة الطريق)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "chapter 8 loads (الخاتمة)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "camera never left the architecture (rig mode)",
+      "ok": true,
+      "detail": "out-of-bounds frames: 0"
+    },
+    {
+      "name": "hotspot click opens panel",
+      "ok": true,
+      "detail": "5 hotspots visible"
+    },
+    {
+      "name": "Escape closes panel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "drag rotates and wheel zooms the exhibit",
+      "ok": true,
+      "detail": "Δθ=-1.20 r 7.1→6.9"
+    },
+    {
+      "name": "flight steering responds to keys",
+      "ok": true,
+      "detail": "lateral target 16.8 m"
+    },
+    {
+      "name": "flight camera + speed controls",
+      "ok": true,
+      "detail": "cam=fpv speed=1.15"
+    },
+    {
+      "name": "language toggle -> English / LTR",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "quality cycle (auto/high/medium/low) without errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sound toggle without errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "H hides the interface",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "high quality >= 30 fps on this machine",
+      "ok": true,
+      "detail": "60.2 fps, worst frame 17 ms, JS heap 36 MB"
+    },
+    {
+      "name": "no external requests (offline-safe)",
+      "ok": true,
+      "detail": "10 local requests, 0 external blocked"
+    },
+    {
+      "name": "no console errors on desktop run",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "executive mode advances 1→8 by itself",
+      "ok": true,
+      "detail": "sequence 0,1,2,3,4,5,6,7"
+    },
+    {
+      "name": "presenter: next/back/pause/replay/jump",
+      "ok": true,
+      "detail": "next→1 back→0 paused=true replay→0 jump5→4"
+    },
+    {
+      "name": "no console errors in executive/presenter runs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile: touch targets >= 34px",
+      "ok": true,
+      "detail": "0 too small"
+    },
+    {
+      "name": "mobile run without console errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "notes": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "perfHigh1440x900": {
+      "fps": 60.224404628027436,
+      "worst": 16.80000000000291,
+      "heap": 36
+    }
+  },
+  "summary": "28/28 passed"
+}
